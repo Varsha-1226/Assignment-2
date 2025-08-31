@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Nested Checkbox</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        .category {
+            margin-top: 10px;
+        }
+
+        .items {
+            margin-left: 20px;
+        }
+
+        label {
+            display: block;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>Nested Checkboxes</h2>
+
+    <label>
+        <input type="checkbox" id="selectAll" />
+        Select All
+    </label>
+
+    <div class="category">
+        <label>
+            <input type="checkbox" class="category-checkbox" data-category="fruits" />
+            Fruits
+        </label>
+        <div class="items" data-parent="fruits">
+            <label><input type="checkbox" class="fruit child-checkbox" /> Apple</label>
+            <label><input type="checkbox" class="fruit child-checkbox" /> Banana</label>
+            <label><input type="checkbox" class="fruit child-checkbox" /> Orange</label>
+        </div>
+    </div>
+
+    <div class="category">
+        <label>
+            <input type="checkbox" class="category-checkbox" data-category="vegetables" />
+            Vegetables
+        </label>
+        <div class="items" data-parent="vegetables">
+            <label><input type="checkbox" class="vegetable child-checkbox" /> Carrot</label>
+            <label><input type="checkbox" class="vegetable child-checkbox" /> Broccoli</label>
+            <label><input type="checkbox" class="vegetable child-checkbox" /> Potato</label>
+        </div>
+    </div>
+
+    <script>
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const categoryCheckboxes = document.querySelectorAll('.category-checkbox');
+        const childCheckboxes = document.querySelectorAll('.child-checkbox');
+
+        // Utility: Set indeterminate state on checkbox
+        function setIndeterminate(checkbox, state) {
+            checkbox.indeterminate = state;
+        }
+
+        // Update child checkboxes when a parent (category or select all) toggled
+        function updateChildren(parentCheckbox, children) {
+            children.forEach(child => {
+                child.checked = parentCheckbox.checked;
+                child.indeterminate = false;
+            });
+        }
+
+        // Update a parent checkbox state (checked/unchecked/indeterminate) based on children
+        function updateParentState(parentCheckbox, children) {
+            const checkedCount = Array.from(children).filter(child => child.checked).length;
+            if (checkedCount === 0) {
+                parentCheckbox.checked = false;
+                parentCheckbox.indeterminate = false;
+            } else if (checkedCount === children.length) {
+                parentCheckbox.checked = true;
+                parentCheckbox.indeterminate = false;
+            } else {
+                parentCheckbox.checked = false;
+                parentCheckbox.indeterminate = true;
+            }
+        }
+
+        // Event: Select All change - updates all category and child checkboxes
+        selectAllCheckbox.addEventListener('change', () => {
+            const checked = selectAllCheckbox.checked;
+            categoryCheckboxes.forEach(categoryCheckbox => {
+                categoryCheckbox.checked = checked;
+                categoryCheckbox.indeterminate = false;
+            });
+            childCheckboxes.forEach(child => {
+                child.checked = checked;
+                child.indeterminate = false;
+            });
+        });
+
+        // Event: Category change - update its children, then update "Select All"
+        categoryCheckboxes.forEach(categoryCheckbox => {
+            categoryCheckbox.addEventListener('change', () => {
+                const category = categoryCheckbox.dataset.category;
+                const children = document.querySelectorAll(`.items[data-parent="${category}"] input.child-checkbox`);
+                updateChildren(categoryCheckbox, children);
+
+                // Update Select All checkbox state
+                updateSelectAllState();
+            });
+        });
+
+        // Event: Child change - update its parent and "Select All"
+        childCheckboxes.forEach(childCheckbox => {
+            childCheckbox.addEventListener('change', (e) => {
+                // Find parent category checkbox
+                const parentDiv = e.target.closest('.items');
+                const parentCategory = parentDiv.dataset.parent;
+                const parentCheckbox = document.querySelector(`.category-checkbox[data-category="${parentCategory}"]`);
+                const siblings = parentDiv.querySelectorAll('input.child-checkbox');
+
+                // Update parent checkbox state based on children
+                updateParentState(parentCheckbox, siblings);
+
+                // Update Select All checkbox state
+                updateSelectAllState();
+            });
+        });
+
+        // Helper: Update "Select All" checkbox state based on all categories
+        function updateSelectAllState() {
+            const checkedCount = Array.from(categoryCheckboxes).filter(cb => cb.checked).length;
+            const indeterminateCount = Array.from(categoryCheckboxes).filter(cb => cb.indeterminate).length;
+
+            if (checkedCount === categoryCheckboxes.length) {
+                selectAllCheckbox.checked = true;
+                selectAllCheckbox.indeterminate = false;
+            } else if (checkedCount > 0 || indeterminateCount > 0) {
+                selectAllCheckbox.checked = false;
+                selectAllCheckbox.indeterminate = true;
+            } else {
+                selectAllCheckbox.checked = false;
+                selectAllCheckbox.indeterminate = false;
+            }
+        }
+    </script>
+</body>
+
+</html>
